@@ -65,4 +65,13 @@ contract DAOTreasuryTest is Test {
         vm.expectRevert("Already voted");
         treasury.vote(1, true);
     }
+
+    function test_RevertVoteAfterDeadline() public {
+        vm.prank(alice);
+        treasury.createProposal("Test", "Desc", recipient, 1 ether, VOTING_PERIOD);
+        vm.warp(block.timestamp + VOTING_PERIOD + 1);
+        vm.prank(alice);
+        vm.expectRevert("Voting period ended");
+        treasury.vote(1, true);
+    }
 }
