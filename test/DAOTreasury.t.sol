@@ -24,54 +24,72 @@ contract DAOTreasuryTest is Test {
 
     function test_CreateProposal() public {
         vm.prank(alice);
-        uint256 id = treasury.createProposal("Fund Developer", "Pay dev", recipient, 1 ether, VOTING_PERIOD);
-        assertEq(id, 1);
+        assertEq(treasury.createProposal("Fund Dev", "Pay dev", recipient, 1 ether, VOTING_PERIOD), 1);
     }
-
     function test_RevertCreateProposal_NoTokens() public {
-        vm.prank(makeAddr("noTokens"));
+        vm.prank(makeAddr("x"));
         vm.expectRevert("Must hold governance tokens");
-        treasury.createProposal("Test", "Desc", recipient, 1 ether, VOTING_PERIOD);
+        treasury.createProposal("T", "D", recipient, 1 ether, VOTING_PERIOD);
     }
-
     function test_RevertCreateProposal_ZeroAmount() public {
         vm.prank(alice);
         vm.expectRevert("Amount must be > 0");
-        treasury.createProposal("Test", "Desc", recipient, 0, VOTING_PERIOD);
+        treasury.createProposal("T", "D", recipient, 0, VOTING_PERIOD);
     }
-
     function test_VoteYes() public {
-        vm.prank(alice);
-        treasury.createProposal("Test", "Desc", recipient, 1 ether, VOTING_PERIOD);
-        vm.prank(alice);
-        treasury.vote(1, true);
+        vm.prank(alice); treasury.createProposal("T", "D", recipient, 1 ether, VOTING_PERIOD);
+        vm.prank(alice); treasury.vote(1, true);
         assertEq(treasury.getProposal(1).yesVotes, 600_000 ether);
     }
-
     function test_VoteNo() public {
-        vm.prank(alice);
-        treasury.createProposal("Test", "Desc", recipient, 1 ether, VOTING_PERIOD);
-        vm.prank(bob);
-        treasury.vote(1, false);
+        vm.prank(alice); treasury.createProposal("T", "D", recipient, 1 ether, VOTING_PERIOD);
+        vm.prank(bob); treasury.vote(1, false);
         assertEq(treasury.getProposal(1).noVotes, 400_000 ether);
     }
-
     function test_RevertDoubleVote() public {
-        vm.prank(alice);
-        treasury.createProposal("Test", "Desc", recipient, 1 ether, VOTING_PERIOD);
-        vm.prank(alice);
-        treasury.vote(1, true);
-        vm.prank(alice);
-        vm.expectRevert("Already voted");
-        treasury.vote(1, true);
+        vm.prank(alice); treasury.createProposal("T", "D", recipient, 1 ether, VOTING_PERIOD);
+        vm.prank(alice); treasury.vote(1, true);
+        vm.prank(alice); vm.expectRevert("Already voted"); treasury.vote(1, true);
+    }
+    function test_RevertVoteAfterDeadline() public {
+        vm.prank(alice); treasury.createProposal("T", "D", recipient, 1 ether, VOTING_PERIOD);
+        vm.warp(block.timestamp + VOTING_PERIOD + 1);
+        vm.prank(alice); vm.expectRevert("Voting period ended"); treasury.vote(1, true);
     }
 
-    function test_RevertVoteAfterDeadline() public {
+    function test_ExecutePassedProposal() public {
         vm.prank(alice);
-        treasury.createProposal("Test", "Desc", recipient, 1 ether, VOTING_PERIOD);
+        treasury.createProposal("Fund Dev", "Desc", recipient, 1 ether, VOTING_PERIOD);
+        vm.prank(alice); treasury.vote(1, true);
+        vm.prank(bob); treasury.vote(1, false);
         vm.warp(block.timestamp + VOTING_PERIOD + 1);
-        vm.prank(alice);
-        vm.expectRevert("Voting period ended");
-        treasury.vote(1, true);
+        uint256 before = recipient.balance;
+        treasury.executeProposal(1);
+        assertEq(recipient.balance, before + 1 ether);
+        assertTrue(treasury.getProposal(1).executed);
+    }
+
+    function test_RevertExecuteBeforeDeadline() public {
+        vm.prank(alice); treasury.createProposal("T", "D", recipient, 1 ether, VOTING_PERIOD);
+        vm.prank(alice); treasury.vote(1, true);
+        vm.expectRevert("Voting not ended");
+        treasury.executeProposal(1);
+    }
+
+    function test_RevertExecuteFailedProposal() public {
+        vm.prank(alice); treasury.createProposal("T", "D", recipient, 1 ether, VOTING_PERIOD);
+        vm.prank(bob); treasury.vote(1, false);
+        vm.warp(block.timestamp + VOTING_PERIOD + 1);
+        vm.expectRevert("Proposal did not pass");
+        treasury.executeProposal(1);
+    }
+
+    function test_RevertDoubleExecution() public {
+        vm.prank(alice); treasury.createProposal("T", "D", recipient, 1 ether, VOTING_PERIOD);
+        vm.prank(alice); treasury.vote(1, true);
+        vm.warp(block.timestamp + VOTING_PERIOD + 1);
+        treasury.executeProposal(1);
+        vm.expectRevert("Already executed");
+        treasury.executeProposal(1);
     }
 }
