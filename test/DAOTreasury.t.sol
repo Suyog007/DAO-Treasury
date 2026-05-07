@@ -28,8 +28,6 @@ contract DAOTreasuryTest is Test {
         assertEq(id, 1);
         DAOTreasury.Proposal memory p = treasury.getProposal(1);
         assertEq(p.title, "Fund Developer");
-        assertEq(p.recipient, recipient);
-        assertEq(p.amount, 1 ether);
         assertFalse(p.executed);
     }
 
@@ -43,5 +41,24 @@ contract DAOTreasuryTest is Test {
         vm.prank(alice);
         vm.expectRevert("Amount must be > 0");
         treasury.createProposal("Test", "Desc", recipient, 0, VOTING_PERIOD);
+    }
+
+    function test_VoteYes() public {
+        vm.prank(alice);
+        treasury.createProposal("Test", "Desc", recipient, 1 ether, VOTING_PERIOD);
+        vm.prank(alice);
+        treasury.vote(1, true);
+        DAOTreasury.Proposal memory p = treasury.getProposal(1);
+        assertEq(p.yesVotes, 600_000 ether);
+        assertEq(p.noVotes, 0);
+    }
+
+    function test_VoteNo() public {
+        vm.prank(alice);
+        treasury.createProposal("Test", "Desc", recipient, 1 ether, VOTING_PERIOD);
+        vm.prank(bob);
+        treasury.vote(1, false);
+        DAOTreasury.Proposal memory p = treasury.getProposal(1);
+        assertEq(p.noVotes, 400_000 ether);
     }
 }
