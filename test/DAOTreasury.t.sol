@@ -37,11 +37,7 @@ contract DAOTreasuryTest is Test {
     function test_CreateProposal() public {
         vm.prank(alice);
         uint256 id = treasury.createProposal(
-            "Fund Developer",
-            "Pay developer for frontend work",
-            recipient,
-            1 ether,
-            VOTING_PERIOD
+            "Fund Developer", "Pay developer for frontend work", recipient, 1 ether, VOTING_PERIOD
         );
 
         assertEq(id, 1);
@@ -192,7 +188,7 @@ contract DAOTreasuryTest is Test {
         assertEq(treasury.getTreasuryBalance(), 10 ether);
 
         vm.deal(address(this), 5 ether);
-        (bool success, ) = address(treasury).call{value: 5 ether}("");
+        (bool success,) = address(treasury).call{value: 5 ether}("");
         assertTrue(success);
 
         assertEq(treasury.getTreasuryBalance(), 15 ether);

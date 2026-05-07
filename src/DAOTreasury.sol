@@ -35,13 +35,7 @@ contract DAOTreasury {
     // Events
     // -------------------------------------------------------------------------
 
-    event ProposalCreated(
-        uint256 indexed id,
-        string title,
-        address recipient,
-        uint256 amount,
-        uint256 deadline
-    );
+    event ProposalCreated(uint256 indexed id, string title, address recipient, uint256 amount, uint256 deadline);
 
     event Voted(uint256 indexed proposalId, address indexed voter, bool support, uint256 weight);
 
@@ -143,7 +137,7 @@ contract DAOTreasury {
         proposal.executed = true;
 
         // Send ETH to the recipient
-        (bool success, ) = proposal.recipient.call{value: proposal.amount}("");
+        (bool success,) = proposal.recipient.call{value: proposal.amount}("");
         require(success, "ETH transfer failed");
 
         emit ProposalExecuted(_proposalId, proposal.recipient, proposal.amount);
