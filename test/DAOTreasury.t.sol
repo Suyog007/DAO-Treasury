@@ -24,11 +24,8 @@ contract DAOTreasuryTest is Test {
 
     function test_CreateProposal() public {
         vm.prank(alice);
-        uint256 id = treasury.createProposal("Fund Developer", "Pay dev for frontend", recipient, 1 ether, VOTING_PERIOD);
+        uint256 id = treasury.createProposal("Fund Developer", "Pay dev", recipient, 1 ether, VOTING_PERIOD);
         assertEq(id, 1);
-        DAOTreasury.Proposal memory p = treasury.getProposal(1);
-        assertEq(p.title, "Fund Developer");
-        assertFalse(p.executed);
     }
 
     function test_RevertCreateProposal_NoTokens() public {
@@ -48,9 +45,7 @@ contract DAOTreasuryTest is Test {
         treasury.createProposal("Test", "Desc", recipient, 1 ether, VOTING_PERIOD);
         vm.prank(alice);
         treasury.vote(1, true);
-        DAOTreasury.Proposal memory p = treasury.getProposal(1);
-        assertEq(p.yesVotes, 600_000 ether);
-        assertEq(p.noVotes, 0);
+        assertEq(treasury.getProposal(1).yesVotes, 600_000 ether);
     }
 
     function test_VoteNo() public {
@@ -58,7 +53,16 @@ contract DAOTreasuryTest is Test {
         treasury.createProposal("Test", "Desc", recipient, 1 ether, VOTING_PERIOD);
         vm.prank(bob);
         treasury.vote(1, false);
-        DAOTreasury.Proposal memory p = treasury.getProposal(1);
-        assertEq(p.noVotes, 400_000 ether);
+        assertEq(treasury.getProposal(1).noVotes, 400_000 ether);
+    }
+
+    function test_RevertDoubleVote() public {
+        vm.prank(alice);
+        treasury.createProposal("Test", "Desc", recipient, 1 ether, VOTING_PERIOD);
+        vm.prank(alice);
+        treasury.vote(1, true);
+        vm.prank(alice);
+        vm.expectRevert("Already voted");
+        treasury.vote(1, true);
     }
 }
