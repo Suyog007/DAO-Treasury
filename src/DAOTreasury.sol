@@ -26,10 +26,7 @@ contract DAOTreasury {
     event Voted(uint256 indexed proposalId, address indexed voter, bool support, uint256 weight);
     event ProposalExecuted(uint256 indexed id, address recipient, uint256 amount);
 
-    constructor(address _governanceToken) {
-        governanceToken = IERC20(_governanceToken);
-    }
-
+    constructor(address _governanceToken) { governanceToken = IERC20(_governanceToken); }
     receive() external payable {}
 
     function createProposal(
@@ -57,5 +54,18 @@ contract DAOTreasury {
         hasVoted[_proposalId][msg.sender] = true;
         if (_support) { proposal.yesVotes += weight; } else { proposal.noVotes += weight; }
         emit Voted(_proposalId, msg.sender, _support, weight);
+    }
+
+    function executeProposal(uint256 _proposalId) external {
+        Proposal storage proposal = proposals[_proposalId];
+        require(proposal.id != 0, "Proposal does not exist");
+        require(block.timestamp >= proposal.deadline, "Voting not ended");
+        require(!proposal.executed, "Already executed");
+        require(proposal.yesVotes > proposal.noVotes, "Proposal did not pass");
+        require(address(this).balance >= proposal.amount, "Insufficient treasury balance");
+        proposal.executed = true;
+        (bool success, ) = proposal.recipient.call{value: proposal.amount}("");
+        require(success, "ETH transfer failed");
+        emit ProposalExecuted(_proposalId, proposal.recipient, proposal.amount);
     }
 }
