@@ -33,4 +33,35 @@ contract DAOTreasury {
     }
 
     receive() external payable {}
+
+    function createProposal(
+        string calldata _title,
+        string calldata _description,
+        address _recipient,
+        uint256 _amount,
+        uint256 _votingPeriod
+    ) external returns (uint256) {
+        require(governanceToken.balanceOf(msg.sender) > 0, "Must hold governance tokens");
+        require(_recipient != address(0), "Invalid recipient");
+        require(_amount > 0, "Amount must be > 0");
+        require(_votingPeriod > 0, "Voting period must be > 0");
+
+        proposalCount++;
+        uint256 newId = proposalCount;
+
+        proposals[newId] = Proposal({
+            id: newId,
+            title: _title,
+            description: _description,
+            recipient: _recipient,
+            amount: _amount,
+            deadline: block.timestamp + _votingPeriod,
+            yesVotes: 0,
+            noVotes: 0,
+            executed: false
+        });
+
+        emit ProposalCreated(newId, _title, _recipient, _amount, block.timestamp + _votingPeriod);
+        return newId;
+    }
 }
